@@ -1,0 +1,13 @@
+from django.shortcuts import render
+from rest_framework import viewsets
+from .models import Role
+from .serializers import RoleSerializer
+
+class RoleViewSet(viewsets.ModelViewSet):
+    queryset = Role.objects.all()
+    serializer_class = RoleSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+

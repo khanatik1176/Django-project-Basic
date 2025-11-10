@@ -8,6 +8,8 @@ from rest_framework.views import APIView
 from rest_framework import status
 from .models import User
 from .serializers import UserSerializer, RegisterSerializer, LoginSerializer
+from roles.models import Role
+
 
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
@@ -38,8 +40,20 @@ class AdminUserViewSet(viewsets.ModelViewSet):
         return Response({'status': f'{user.username} unbanned successfully'})
     
     @action(detail=False, methods=['post'])
-    def generate(self, request, *args, **kwargs):
+    def generate(self, request, pk=None):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         return Response(UserSerializer(user).data)
+    
+    @action(detail=True, methods=['patch'])
+    def update_role(self, request, pk=None):
+        user = self.get_object()
+        new_role = request.data.get('role')
+        if not new_role:
+            return Response({'error': 'role is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        role_obj, _ = Role.objects.get_or_create(name=new_role)
+        user.role = role_obj
+        user.save()
+        return Response({'status': f'Role of {user.username} updated to {new_role}'})
